@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attack Surface Mapper</title>
+<style>
+  :root {
+    --bg: #0a0d10;
+    --panel: #10151a;
+    --panel-border: #1e2730;
+    --text: #c7d1d9;
+    --text-dim: #5f6b76;
+    --accent: #35d0a6;
+    --crit: #ff5c5c;
+    --warn: #ffb454;
+    --mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans);
+    background-image: radial-gradient(circle at 15% 10%, rgba(53,208,166,0.06), transparent 40%);
+  }
+  header {
+    padding: 24px 32px; border-bottom: 1px solid var(--panel-border);
+    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand .dot {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 12px var(--accent); display: inline-block;
+  }
+  h1 { font-family: var(--mono); font-size: 20px; margin: 0; color: #eef3f6; }
+  .subtitle { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+  main { padding: 24px 32px 48px; max-width: 1200px; margin: 0 auto; }
+
+  .scan-form {
+    background: var(--panel); border: 1px solid var(--panel-border); border-radius: 6px;
+    padding: 20px; margin-bottom: 24px; display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+  }
+  .scan-form label { font-family: var(--mono); font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 6px; }
+  .scan-form input {
+    background: #0d1216; border: 1px solid var(--panel-border); border-radius: 5px;
+    padding: 9px 12px; color: var(--text); font-family: var(--mono); font-size: 14px; outline: none; width: 260px;
+  }
+  .scan-form input:focus { border-color: var(--accent); }
+  .scan-form button {
+    background: var(--accent); color: #06110d; border: none; border-radius: 5px;
+    padding: 10px 18px; font-family: var(--mono); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .scan-form button:disabled { opacity: 0.5; cursor: default; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--panel-border); border-radius: 6px; overflow: hidden; }
+  .panel-title {
+    font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text-dim); padding: 12px 16px; border-bottom: 1px solid var(--panel-border);
+  }
+  .history-row {
+    padding: 12px 16px; border-bottom: 1px solid #161c22; cursor: pointer; font-family: var(--mono); font-size: 12.5px;
+  }
+  .history-row:hover { background: #12181e; }
+  .history-row.active { background: #131c1a; border-left: 3px solid var(--accent); }
+  .history-target { color: var(--accent); font-weight: 600; }
+  .history-meta { color: var(--text-dim); font-size: 11px; margin-top: 3px; }
+
+  .empty-state { padding: 30px 16px; text-align: center; color: var(--text-dim); font-family: var(--mono); font-size: 12.5px; }
+
+  .result-section { padding: 16px; }
+  .result-section h3 { font-family: var(--mono); font-size: 13px; color: #eef3f6; margin: 16px 0 8px; }
+  .result-section h3:first-child { margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+  th { text-align: left; color: var(--text-dim); font-weight: 400; padding: 6px 8px; border-bottom: 1px solid var(--panel-border); }
+  td { padding: 6px 8px; border-bottom: 1px solid #161c22; color: var(--text); }
+  .yes { color: var(--accent); } .no { color: var(--text-dim); }
+
+  .download-btn {
+    display: inline-block; margin-top: 12px; background: transparent; color: var(--accent);
+    border: 1px solid var(--accent); border-radius: 5px; padding: 8px 14px;
+    font-family: var(--mono); font-size: 12px; text-decoration: none;
+  }
+  .download-btn:hover { background: rgba(53,208,166,0.1); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="dot"></span>
+    <div><h1>ATTACK SURFACE MAPPER</h1><div class="subtitle">passive OSINT reconnaissance</div></div>
+  </div>
+  <div class="subtitle"><a href="/logout" style="color: var(--text-dim);">logout</a></div>
+</header>
+
+<main>
+  <div class="scan-form">
+    <div>
+      <label for="domain-input">Target domain</label>
+      <input type="text" id="domain-input" placeholder="example.com" autofocus>
+    </div>
+    <button id="scan-btn" onclick="runScan()">Run scan</button>
+    <span id="scan-status" style="font-family: var(--mono); font-size: 12px; color: var(--text-dim);"></span>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-title">Scan history</div>
+      <div id="history-list"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Results</div>
+      <div id="result-view">
+        <div class="empty-state">Run a scan or select one from history to see results.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  let currentScanId = null;
+
+  async function loadHistory() {
+    const res = await fetch("/api/history");
+    const history = await res.json();
+    const list = document.getElementById("history-list");
+
+    if (history.length === 0) {
+      list.innerHTML = '<div class="empty-state">No scans yet.</div>';
+      return;
+    }
+
+    list.innerHTML = history.map(h => `
+      <div class="history-row ${h.id === currentScanId ? 'active' : ''}" onclick="loadScan(${h.id})">
+        <div class="history-target">${h.target}</div>
+        <div class="history-meta">${h.total_subdomains} subdomains &middot; ${h.total_live} live &middot; ${new Date(h.scanned_at).toLocaleString()}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderResult(result, scanId) {
+    const view = document.getElementById("result-view");
+    let html = '<div class="result-section">';
+
+    html += `<h3>Live hosts (${result.live_hosts.length})</h3>`;
+    if (result.live_hosts.length > 0) {
+      html += '<table><tr><th>Host</th><th>Status</th><th>Server</th><th>Title</th></tr>';
+      result.live_hosts.forEach(h => {
+        html += `<tr><td>${h.scheme}://${h.hostname}</td><td>${h.status_code}</td><td>${h.server || '-'}</td><td>${(h.title || '-').substring(0,40)}</td></tr>`;
+      });
+      html += '</table>';
+    } else {
+      html += '<div class="empty-state">No live hosts confirmed.</div>';
+    }
+
+    html += `<h3>All subdomains (${result.subdomains.length})</h3>`;
+    html += '<table><tr><th>Subdomain</th><th>Resolves</th><th>IP</th></tr>';
+    result.subdomains.forEach(s => {
+      html += `<tr><td>${s.hostname}</td><td class="${s.resolves ? 'yes' : 'no'}">${s.resolves ? 'Yes' : 'No'}</td><td>${s.ips.join(', ') || '-'}</td></tr>`;
+    });
+    html += '</table>';
+
+    html += `<h3>WHOIS</h3>`;
+    html += `<table>
+      <tr><td>Registrar</td><td>${result.whois.registrar || 'N/A'}</td></tr>
+      <tr><td>Created</td><td>${result.whois.creation_date || 'N/A'}</td></tr>
+      <tr><td>Expires</td><td>${result.whois.expiration_date || 'N/A'}</td></tr>
+    </table>`;
+
+    if (scanId) {
+      html += `<a class="download-btn" href="/api/scan/${scanId}/pdf">Download PDF report</a>`;
+    }
+
+    html += '</div>';
+    view.innerHTML = html;
+  }
+
+  async function loadScan(scanId) {
+    currentScanId = scanId;
+    loadHistory();
+    const res = await fetch(`/api/scan/${scanId}`);
+    const result = await res.json();
+    renderResult(result, scanId);
+  }
+
+  async function runScan() {
+    const domain = document.getElementById("domain-input").value.trim();
+    if (!domain) return;
+
+    const btn = document.getElementById("scan-btn");
+    const status = document.getElementById("scan-status");
+    btn.disabled = true;
+    status.textContent = "Scanning... this may take 20-60 seconds";
+
+    try {
+      const res = await fetch("/api/scan", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({domain, max_probe: 20})
+      });
+      const data = await res.json();
+      if (data.error) {
+        status.textContent = "Error: " + data.error;
+      } else {
+        status.textContent = "Done.";
+        currentScanId = data.scan_id;
+        renderResult(data.result, data.scan_id);
+        loadHistory();
+      }
+    } catch (e) {
+      status.textContent = "Scan failed: " + e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  loadHistory();
+</script>
+
+</body>
+</html>

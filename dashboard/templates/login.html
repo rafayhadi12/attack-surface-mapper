@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attack Surface Mapper — Login</title>
+<style>
+  :root {
+    --bg: #0a0d10;
+    --panel: #10151a;
+    --panel-border: #1e2730;
+    --text: #c7d1d9;
+    --text-dim: #5f6b76;
+    --accent: #35d0a6;
+    --crit: #ff5c5c;
+    --mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(53,208,166,0.08), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(255,92,92,0.06), transparent 40%);
+    color: var(--text);
+    font-family: var(--sans);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .login-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 40px 36px;
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .brand .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    margin: 0;
+    color: #eef3f6;
+  }
+
+  .subtitle {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+  }
+
+  label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    margin-top: 16px;
+  }
+
+  input {
+    width: 100%;
+    background: #0d1216;
+    border: 1px solid var(--panel-border);
+    border-radius: 5px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    outline: none;
+  }
+
+  input:focus {
+    border-color: var(--accent);
+  }
+
+  button {
+    width: 100%;
+    margin-top: 24px;
+    background: var(--accent);
+    color: #06110d;
+    border: none;
+    border-radius: 5px;
+    padding: 11px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+  }
+
+  button:hover { opacity: 0.9; }
+
+  .error {
+    margin-top: 16px;
+    padding: 10px 12px;
+    background: rgba(255,92,92,0.1);
+    border: 1px solid rgba(255,92,92,0.3);
+    border-radius: 5px;
+    color: var(--crit);
+    font-family: var(--mono);
+    font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="login-card">
+  <div class="brand">
+    <span class="dot"></span>
+    <h1>MAPPER</h1>
+  </div>
+  <div class="subtitle">authenticate to access the attack surface mapper</div>
+
+  <form method="POST">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" autocomplete="username" autofocus required>
+
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
+
+    {% if error %}
+    <div class="error">{{ error }}</div>
+    {% endif %}
+
+    <button type="submit">Sign in</button>
+  </form>
+</div>
+
+</body>
+</html>
